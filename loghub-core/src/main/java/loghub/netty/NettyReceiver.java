@@ -7,12 +7,14 @@ import java.util.stream.Stream;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.ChannelHandlerContext;
+import io.netty.util.AsciiString;
 import io.netty.util.Attribute;
 import io.netty.util.AttributeKey;
 import loghub.BuildableConnectionContext;
 import loghub.ConnectionContext;
 import loghub.Helpers;
 import loghub.ShutdownTask;
+import loghub.cloners.DeepCloner;
 import loghub.configuration.ConfigurationProperties;
 import loghub.configuration.Properties;
 import loghub.decoders.DecodeException;
@@ -22,12 +24,15 @@ import loghub.netty.transport.AbstractIpTransport;
 import loghub.netty.transport.NettyTransport;
 import loghub.netty.transport.POLLER;
 import loghub.netty.transport.TRANSPORT;
-import loghub.netty.transport.TcpTransport;
 import loghub.receivers.Receiver;
 import lombok.Getter;
 import lombok.Setter;
 
 public abstract class NettyReceiver<R extends NettyReceiver<R, M, B>, M, B extends NettyReceiver.Builder<R, M, B>> extends Receiver<R, B> {
+
+    static {
+        DeepCloner.registerImmutable(AsciiString.class);
+    }
 
     public static final String POLLER_PROPERTY_NAME = "poller";
 
