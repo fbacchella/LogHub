@@ -67,7 +67,7 @@ public abstract class GrpcService<I, O> {
     }
 
     public static <I, O> GrpcService<I, O> of(BinaryCodec codec, String methodName, Function<I, O> processor) {
-        return new SimpleGrpcService(codec, methodName, processor);
+        return new SimpleGrpcService<>(codec, methodName, processor);
     }
 
     public static <I, O> GrpcService<I, O> of(BinaryCodec codec, String methodName, Function<I, O> processor, Runnable onClose) {

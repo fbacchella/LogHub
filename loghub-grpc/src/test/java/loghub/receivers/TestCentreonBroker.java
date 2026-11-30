@@ -29,6 +29,7 @@ import io.grpc.stub.StreamObserver;
 import loghub.LogUtils;
 import loghub.TlsContext;
 import loghub.Tools;
+import loghub.VariablePath;
 import loghub.configuration.Properties;
 import loghub.grpc.BbdoEvent;
 import loghub.grpc.BbdoPacket;
@@ -138,12 +139,13 @@ class TestCentreonBroker {
             Assertions.assertEquals("BROKER", packet.payload().get("peer_type"));
             Event ev = conf.mainQueue.poll(5, TimeUnit.SECONDS);
             Assertions.assertNotNull(ev, "Event was not received");
-            Assertions.assertEquals("com.centreon.broker.stream.centreon_bbdo.exchange", ev.getMeta("gRPCMethod"));
-            Assertions.assertEquals("/com.centreon.broker.stream.centreon_bbdo/exchange", ev.getMeta("url_path"));
-            Assertions.assertTrue(ev.getMeta("user_agent").toString().startsWith("grpc-java-netty/"));
-            Assertions.assertTrue(ev.getMeta("host_header").toString().startsWith("localhost:"));
+            Assertions.assertEquals("exchange", ev.getAtPath(VariablePath.of("grpc", "method")));
+            Assertions.assertEquals("com.centreon.broker.stream.centreon_bbdo", ev.getAtPath(VariablePath.of("grpc", "service")));
+            Assertions.assertEquals("/com.centreon.broker.stream.centreon_bbdo/exchange", ev.getAtPath(VariablePath.of("grpc", "header", "path")));
+            Assertions.assertTrue(ev.getAtPath(VariablePath.of("grpc", "header", "user_agent")).toString().startsWith("grpc-java-netty/"));
+            Assertions.assertTrue(ev.getAtPath(VariablePath.of("grpc", "header", "host")).toString().startsWith("localhost:"));
             @SuppressWarnings("unchecked")
-            Map<String, Object> buffer = (Map<String, Object>) ev.get("buffer");
+            Map<String, Object> buffer = (Map<String, Object>) ev.getAtPath(VariablePath.of("grpc", "data", "buffer"));
             Assertions.assertNotNull(buffer, "buffer field should be present");
             Assertions.assertEquals(BbdoEvent.NEB_PB_INSTANCE_CONFIGURATION, buffer.get("event"));
             @SuppressWarnings("unchecked")

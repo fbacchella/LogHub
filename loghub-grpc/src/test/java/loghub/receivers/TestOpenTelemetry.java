@@ -179,13 +179,16 @@ class TestOpenTelemetry {
             doRequest();
             Event ev;
             while ((ev = conf.mainQueue.poll(100, TimeUnit.MILLISECONDS)) != null) {
-                Assertions.assertEquals("opentelemetry.proto.collector.metrics.v1.MetricsService.Export", ev.getMeta("gRPCMethod"));
-                Assertions.assertEquals("/opentelemetry.proto.collector.metrics.v1.MetricsService/Export", ev.getMeta("url_path"));
-                Assertions.assertTrue(ev.getMeta("user_agent").toString().startsWith("grpc-java-netty/"));
-                Assertions.assertTrue(ev.getMeta("host_header").toString().startsWith("localhost:"));
-                Assertions.assertEquals(7, ev.size());
-                Assertions.assertEquals("jvm.memory.used", ev.get("name"));
-                List<Map<String, Object>> scopeMetrics = (List<Map<String, Object>>) ev.getAtPath(VariablePath.of("sum", "data_points"));
+                Assertions.assertEquals("Export", ev.getAtPath(VariablePath.of("grpc", "method")));
+                Assertions.assertEquals("opentelemetry.proto.collector.metrics.v1.MetricsService", ev.getAtPath(VariablePath.of("grpc", "service")));
+                Assertions.assertEquals("/opentelemetry.proto.collector.metrics.v1.MetricsService/Export", ev.getAtPath(VariablePath.of("grpc", "header", "path")));
+                Assertions.assertTrue(ev.getAtPath(VariablePath.of("grpc", "header", "user_agent")).toString().startsWith("grpc-java-netty/"));
+                Assertions.assertTrue(ev.getAtPath(VariablePath.of("grpc", "header", "host")).toString().startsWith("localhost:"));
+                Assertions.assertEquals(1, ev.size());
+                Map<String, Object> data = (Map<String, Object>) ev.getAtPath(VariablePath.of("grpc", "data"));
+                Assertions.assertEquals(7, data.size());
+                Assertions.assertEquals("jvm.memory.used", data.get("name"));
+                List<Map<String, Object>> scopeMetrics = (List<Map<String, Object>>) ev.getAtPath(VariablePath.of("grpc", "data", "sum", "data_points"));
                 Assertions.assertEquals(1, scopeMetrics.size());
                 Map<String, Object> firstSM = scopeMetrics.getFirst();
                 Assertions.assertInstanceOf(Instant.class, firstSM.get("time_unix_nano"));

@@ -39,9 +39,10 @@ class TestGrpcPingServer {
 
     @BeforeAll
     static void configure() {
+        System.setProperty("io.netty.leakDetection.level", "PARANOID");
         Tools.configure();
         Logger logger = LogManager.getLogger();
-        LogUtils.setLevel(logger, Level.TRACE, "loghub.netty", "loghub.protobuf");
+        LogUtils.setLevel(logger, Level.TRACE, "loghub.netty", "loghub.protobuf", "loghub.grpc", "loghub.HttpTestServer");
         tlsContext = new TlsContext(tempDir);
         client = HttpClient.newBuilder().sslContext(tlsContext.sslctx).build();
         serverContext = new ServerContext(tlsContext, PingProcessor.getBuilder().build());
@@ -51,6 +52,7 @@ class TestGrpcPingServer {
     @AfterAll
     static void clean() {
         serverContext.clean();
+        System.setProperty("io.netty.leakDetection.level", "SIMPLE");
     }
 
     @BeforeEach

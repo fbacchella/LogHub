@@ -1,6 +1,7 @@
 package loghub.receivers;
 
 import java.net.InetSocketAddress;
+import java.net.SocketAddress;
 import java.security.Principal;
 import java.util.List;
 import java.util.Map;
@@ -11,21 +12,24 @@ import java.util.stream.Stream;
 import javax.net.ssl.SSLEngine;
 
 import io.netty.channel.Channel;
+import io.netty.channel.ChannelHandlerContext;
 import io.netty.handler.codec.http2.Http2Frame;
 import io.netty.handler.codec.http2.Http2Headers;
 import io.netty.handler.ssl.ApplicationProtocolNames;
 import loghub.BuildableConnectionContext;
 import loghub.BuilderClass;
+import loghub.VariablePath;
 import loghub.grpc.GrpcProcessor;
 import loghub.grpc.GrpcService;
 import loghub.grpc.GrpcHeaderHandler;
 import loghub.events.Event;
 import loghub.grpc.GrpcStats;
 import loghub.grpc.GrpcStreamHandler;
+import loghub.grpc.GrpcStreamHandler.MethodInfo;
 import loghub.metrics.Stats;
 import loghub.netty.ChannelConsumer;
 import loghub.netty.ConsumerProvider;
-import loghub.netty.ContextExtractor;
+import loghub.netty.ContextExtractorGeneric;
 import loghub.netty.HttpChannelConsumer;
 import loghub.netty.NettyReceiver;
 import loghub.netty.http.HttpProtocolVersion;
@@ -65,13 +69,17 @@ public class GrpcReceiver
 
     @Getter
     private final GrpcHeaderHandler<GrpcReceiver> dispatcher;
-    private final ContextExtractor<GrpcReceiver, Http2Frame, GrpcReceiver.Builder> resolver;
+    private final ContextExtractorGeneric<Http2Frame, InetSocketAddress> resolver;
     private final Set<Channel> activeChannels = ConcurrentHashMap.newKeySet();
 
     protected GrpcReceiver(Builder builder) {
         super(builder);
-        this.resolver = new ContextExtractor<>(Http2Frame.class, this);
-        dispatcher = new GrpcHeaderHandler(new GrpcStats(this), this, builder.grpcCodecs);
+        this.resolver = new ContextExtractorGeneric<>(Http2Frame.class, this::resolveConnectionContext);
+        dispatcher = new GrpcHeaderHandler<>(new GrpcStats(this), this, builder.grpcCodecs);
+    }
+
+    private <A extends SocketAddress> BuildableConnectionContext<A> resolveConnectionContext(ChannelHandlerContext ctx, Http2Frame message) {
+        return (BuildableConnectionContext<A>) getTransport().getNewConnectionContext(ctx, message);
     }
 
     @Override
@@ -122,18 +130,33 @@ public class GrpcReceiver
             cctx.setPrincipal(p);
         }
         content.forEach(m -> {
-            Event ev = mapToEvent(cctx, m);
-            if (ev != null) {
-                ev.putMeta("gRPCMethod", handler.getQualifiedMethodName());
-                ev.putMeta("url_path", handler.getRequestHeaders().path().toString());
-                Http2Headers headers =  handler.getRequestHeaders();
-                if (headers.contains("User-Agent")) {
-                    ev.putMeta("user_agent", headers.get("User-Agent").toString());
-                }
-                ev.putMeta("host_header", headers.authority().toString());
+            Event ev = getEventsFactory().newEvent(cctx);
 
-                send(ev);
-            }
+            // Extracting the headers information
+            Http2Headers headers =  handler.getRequestHeaders();
+            headers.iterator().forEachRemaining(e -> {
+                String name = e.getKey().toString();
+                String value = e.getValue().toString();
+                switch (name) {
+                    case ":path" -> ev.putAtPath(VariablePath.of("grpc", "header", "path"), value);
+                    case ":authority" -> ev.putAtPath(VariablePath.of("grpc", "header", "host"), value);
+                    case "user-agent" -> ev.putAtPath(VariablePath.of("grpc", "header", "user_agent"), value);
+                    case ":method", ":scheme", "te", "content-type", "grpc-accept-encoding" -> {
+                        // Pseudo-headers and gRPC headers with fixed values, so they carry no useful information
+                    }
+                    default -> ev.putAtPath(VariablePath.of("grpc", "header", name), value);
+                }
+            });
+
+            // Storing the method data
+            ev.putAtPath(VariablePath.of("grpc", "data"), m);
+
+            // Storing the method information
+            MethodInfo method = handler.getMethodInfo();
+            ev.putAtPath(VariablePath.of("grpc", "method"), method.name());
+            ev.putAtPath(VariablePath.of("grpc", "service"), method.service());
+
+            send(ev);
         });
     }
 

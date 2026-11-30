@@ -60,10 +60,9 @@ public class OpenTelemetry extends GrpcReceiverProcessor<Map<String, Object>> {
             Map<String, Object> resource = (Map<String, Object>) entry.get("resource");
             resource.put("schema_url", entry.get("schema_url"));
             List<Map<String, Object>> scopeMetrics = (List<Map<String, Object>>) entry.get("scope_metrics");
-            Stream<Map<String, Object>> metricsAsStream = scopeMetrics.stream().map(m -> {
-                m.put("resource", resource);
-                return m;
-            }).flatMap(this::extractMetrics);
+            Stream<Map<String, Object>> metricsAsStream = scopeMetrics.stream()
+                                                                      .peek(m -> m.put("resource", resource))
+                                                                      .flatMap(this::extractMetrics);
             publish(handler, metricsAsStream);
         }
         return Map.of("partial_success", Map.of("rejected_data_points", 0L, "error_message", ""));
@@ -73,10 +72,9 @@ public class OpenTelemetry extends GrpcReceiverProcessor<Map<String, Object>> {
         Map<String, Object> resource = (Map<String, Object>) scopeMetrics.get("resource");
         Map<String, Object> scope = (Map<String, Object>) scopeMetrics.get("scope");
         List<Map<String, Object>> metrics = (List<Map<String, Object>>) scopeMetrics.get("metrics");
-        return metrics.stream().map(m -> {
+        return metrics.stream().peek(m -> {
             m.put("resource", Map.copyOf(resource));
             m.put("scope", Map.copyOf(scope));
-            return m;
         });
     }
 

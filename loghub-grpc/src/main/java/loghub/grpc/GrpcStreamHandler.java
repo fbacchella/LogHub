@@ -14,6 +14,8 @@ import org.apache.commons.io.IOUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import com.google.protobuf.Descriptors.MethodDescriptor;
+
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufInputStream;
 import io.netty.buffer.ByteBufOutputStream;
@@ -25,9 +27,7 @@ import io.netty.handler.codec.http2.DefaultHttp2DataFrame;
 import io.netty.handler.codec.http2.DefaultHttp2HeadersFrame;
 import io.netty.handler.codec.http2.DefaultHttp2ResetFrame;
 import io.netty.handler.codec.http2.Http2DataFrame;
-import io.netty.handler.codec.http2.Http2Error;
 import io.netty.handler.codec.http2.Http2Headers;
-import io.netty.handler.codec.http2.Http2ResetFrame;
 import io.netty.handler.codec.http2.ReadOnlyHttp2Headers;
 import io.netty.util.AsciiString;
 import loghub.Helpers;
@@ -212,4 +212,13 @@ public class GrpcStreamHandler<I, O> extends SimpleChannelInboundHandler<Http2Da
     public String getQualifiedMethodName() {
         return service.getQualifiedMethodName();
     }
+
+    public MethodInfo getMethodInfo() {
+        MethodDescriptor method = service.getMethod();
+        return new MethodInfo(method.getName(), method.getService().getFullName());
+    }
+
+    public record MethodInfo(String name, String service) {
+    }
+
 }
