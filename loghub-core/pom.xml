@@ -13,7 +13,7 @@
     <name>LogHub :: Core</name>
 
     <properties>
-        <netty.version>4.2.19.Final</netty.version>
+        <netty.version>4.2.22.Final</netty.version>
         <jackson-msgpack.version>0.9.12</jackson-msgpack.version>
     </properties>
 
@@ -181,7 +181,7 @@
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-annotations</artifactId>
-            <version>${jackson.core.version}</version>
+            <version>2.23</version>
         </dependency>
         <dependency>
             <groupId>com.fasterxml.jackson.module</groupId>
@@ -251,12 +251,12 @@
         <dependency>
             <groupId>org.tukaani</groupId>
             <artifactId>xz</artifactId>
-            <version>1.12</version>
+            <version>1.13</version>
         </dependency>
         <dependency>
             <groupId>com.github.luben</groupId>
             <artifactId>zstd-jni</artifactId>
-            <version>1.5.7-24</version>
+            <version>1.6.0-2</version>
         </dependency>
         <dependency>
             <groupId>org.brotli</groupId>
@@ -286,13 +286,13 @@
         <dependency>
             <groupId>org.mockito</groupId>
             <artifactId>mockito-core</artifactId>
-            <version>5.24.0</version>
+            <version>5.25.0</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>io.netty</groupId>
             <artifactId>netty-tcnative-boringssl-static</artifactId>
-            <version>2.0.84.Final</version>
+            <version>2.0.87.Final</version>
             <classifier>osx-aarch_64</classifier>
             <scope>test</scope>
         </dependency>
@@ -308,7 +308,7 @@
                 <!-- Because of  CVE-2025-48924 introduced by gok -->
                 <groupId>org.apache.commons</groupId>
                 <artifactId>commons-lang3</artifactId>
-                <version>3.21.0</version>
+                <version>3.22.0</version>
             </dependency>
             <!-- Because of https://issues.apache.org/jira/browse/CODEC-279, tests for JWT was failing -->
             <dependency>
