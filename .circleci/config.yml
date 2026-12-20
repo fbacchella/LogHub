@@ -2,7 +2,7 @@ version: 2.1
 jobs:
     checkout:
         docker:
-            - image: cimg/openjdk:25.0
+            - image: cimg/openjdk:27.0
         steps:
             - checkout:
                 method: full
@@ -29,7 +29,7 @@ jobs:
                     - usr/share/snmp/mibs/
     build:
         docker:
-            - image: cimg/openjdk:25.0
+            - image: cimg/openjdk:27.0
         steps:
             - attach_workspace:
                 at: /tmp/ws
@@ -47,9 +47,9 @@ jobs:
                 paths:
                     - home/circleci/.m2/repository
                     - home/circleci/project
-    testsj25:
+    testsj27:
         docker:
-            - image: cimg/openjdk:25.0
+            - image: cimg/openjdk:27.0
         steps:
             - attach_workspace:
                 at: /tmp/ws
@@ -82,6 +82,29 @@ jobs:
                 paths:
                     - home/circleci/.m2/repository
                     - home/circleci/.sonar/cache
+    testsj25:
+      docker:
+        - image: cimg/openjdk:25.0
+      steps:
+        - attach_workspace:
+            at: /tmp/ws
+        - run:
+            command: |
+              mv -n /tmp/ws/home/circleci/.m2 /home/circleci/
+              mv -n /tmp/ws/home/circleci/.sonar /home/circleci/
+              mv -n /tmp/ws/home/circleci/project/* /home/circleci/project/
+              mv -n /tmp/ws/home/circleci/project/.??* /home/circleci/project/
+              sudo mkdir -p /usr/share/snmp/mibs/
+              sudo mv -n /tmp/ws/usr/share/snmp/mibs/* /usr/share/snmp/mibs/
+        - run:
+            command: |
+              mkdir -p /tmp/$CIRCLE_JOB
+              mvn -B verify -Pskip -Darg.line="-Xmx2048m -Djava.io.tmpdir=/tmp/$CIRCLE_JOB" -s .circleci/settings.xml -pl !loghub-netcap
+            environment:
+              MAVEN_OPTS: "-Xmx512m"
+        - store_test_results:
+            path: target/surefire-reports
+        #don't persist_to_workspace, can't be done in parallel with testsj14
     testsj24:
       docker:
         - image: cimg/openjdk:24.0
@@ -130,7 +153,7 @@ jobs:
             #don't persist_to_workspace, can't be done in parallel with testsj14
     publish:
         docker:
-            - image: cimg/openjdk:25.0
+            - image: cimg/openjdk:27.0
         steps:
             - attach_workspace:
                 at: /tmp/ws
@@ -231,7 +254,7 @@ jobs:
                     - home/circleci/.sonar/cache
     savecache:
         docker:
-            - image: cimg/openjdk:25.0
+            - image: cimg/openjdk:27.0
         steps:
             - attach_workspace:
                 at: /tmp/ws
@@ -254,6 +277,10 @@ workflows:
       - build:
           requires:
               - checkout
+      - testsj27:
+          requires:
+            - build
+          context: "Security variables"
       - testsj25:
           requires:
             - build
@@ -270,6 +297,7 @@ workflows:
               - testsj21
               - testsj24
               - testsj25
+              - testsj27
           context: "Security variables"
       - savecache:
           requires:
